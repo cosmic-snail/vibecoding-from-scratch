@@ -1,0 +1,26 @@
+name: Docs Deslop Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**.md"
+      - "docs_gate.json"
+      - "scripts/check_docs.py"
+      - ".github/workflows/docs_check.yml"
+  pull_request:
+    paths:
+      - "**.md"
+      - "docs_gate.json"
+      - "scripts/check_docs.py"
+      - ".github/workflows/docs_check.yml"
+
+jobs:
+  check-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run agent-doc-kit Doc Deslop Check
+        run: python3 scripts/check_docs.py

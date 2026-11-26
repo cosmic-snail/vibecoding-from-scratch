@@ -1,0 +1,36 @@
+{
+  "layer0_docs": [
+    "README.md",
+    "AGENTS.md",
+    "ROADMAP.md",
+    "CLAUDE.md"
+  ],
+  "layer0_facade_docs": [
+    "README.md",
+    "AGENTS.md"
+  ],
+  "portal_and_index_docs": [
+    "docs/INDEX.md",
+    "docs/doc_maintenance.md",
+    "docs/research/INDEX.md"
+  ],
+  "research_pool_index": "docs/research/INDEX.md",
+  "exempt_paths": [
+    "draft.md"
+  ],
+  "layer1_spec_prefix": "00_",
+  "layer1_spec_dir": "docs/research",
+  "layer2_pool_dir": "docs/research",
+  "layer3_raw_dir": "docs/raw",
+  "forbid_layer0_prefixes": [
+    "docs/research",
+    "docs/raw"
+  ],
+  "line_limits": {
+    "LAYER0": 90,
+    "INDEX_PORTAL": 180,
+    "LAYER1_SPEC": 280,
+    "LAYER2_POOL": 320
+  },
+  "enable_bilingual_pair_check": true
+}
