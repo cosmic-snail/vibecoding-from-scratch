@@ -26,11 +26,69 @@
     "docs/research",
     "docs/raw"
   ],
+  "allow_layer0_prefixes": [
+    "docs/state"
+  ],
+  "layer1_state_dir": "docs/state",
+  "state_dir": "docs/state",
+  "status_file": "docs/state/status.md",
+  "experiments_ledger": "docs/state/experiments.md",
   "line_limits": {
     "LAYER0": 90,
     "INDEX_PORTAL": 180,
     "LAYER1_SPEC": 280,
     "LAYER2_POOL": 320
   },
-  "enable_bilingual_pair_check": true
+  "enable_bilingual_pair_check": true,
+  "forbid_line_anchors": true,
+  "front_matter_globs": [
+    "docs/ideas/*.md",
+    "docs/raw/**/*.md",
+    "docs/research/*.md",
+    "docs/experiments/*.md",
+    "docs/state/*.md",
+    "draft.md"
+  ],
+  "front_matter_required_keys": [
+    "id",
+    "kind",
+    "status",
+    "supersedes",
+    "superseded_by",
+    "aliases",
+    "evidence",
+    "updated"
+  ],
+  "front_matter_kind_enum": [
+    "spec",
+    "research",
+    "idea",
+    "experiment",
+    "raw"
+  ],
+  "front_matter_status_enum": [
+    "active",
+    "running",
+    "paused",
+    "completed",
+    "superseded",
+    "rejected",
+    "reference"
+  ],
+  "enable_repo_path_gate": true,
+  "repo_path_prefixes": [
+    "docs",
+    "src",
+    "scripts",
+    "tests"
+  ],
+  "repo_path_extensions": [
+    ".md",
+    ".py",
+    ".yaml",
+    ".json"
+  ],
+  "enable_experiments_ledger_gate": true,
+  "ledger_tag_pattern": "(?:archive|paused)/[^`|\\s]+",
+  "ledger_manifest_pattern": "archives/manifests/[^`|\\s]+\\.sha256"
 }
