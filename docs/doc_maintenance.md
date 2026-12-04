@@ -26,15 +26,39 @@
 
 ## 二、三层渐进式文档架构与自动化门禁
 
-所有层级阈值与路径配置集中存放在 [docs_gate.json](../docs_gate.json)，由 [scripts/check_docs.py](../scripts/check_docs.py) 强制执行 **5 项自动化门禁**：
+所有层级阈值与路径配置集中存放在 [docs_gate.json](../docs_gate.json)，由 [scripts/check_docs.py](../scripts/check_docs.py) 强制执行 **9 项自动化门禁**：
 
 | 层级 | 默认包含文件 / 目录 | 职责与维护准则 | `check_docs.py` 强制门禁规则 |
 | :--- | :--- | :--- | :--- |
-| **Layer 0**<br>根入口层 | [README.md](../README.md)<br>[AGENTS.md](../AGENTS.md)<br>[CLAUDE.md](../CLAUDE.md)<br>[ROADMAP.md](../ROADMAP.md) | 仅存全局红线、粗粒度路线图与指向 [docs/INDEX.md](INDEX.md) 的指针。**严禁直连下层明细**。 | 1. **行数上限**：$\le 90$ 行；<br>2. **防越级门禁**：禁止直连 `docs/research/*.md` 或 `docs/raw/*.md`。 |
+| **Layer 0**<br>根入口层 | [README.md](../README.md)<br>[AGENTS.md](../AGENTS.md)<br>[CLAUDE.md](../CLAUDE.md)<br>[ROADMAP.md](../ROADMAP.md) | 仅存全局红线、粗粒度路线图与指向 [docs/INDEX.md](INDEX.md) 的指针。**严禁直连下层明细**。 | 1. **行数上限**：$\le 90$ 行；<br>2. **防越级门禁**：禁止直连 `docs/research/*.md` 或 `docs/raw/*.md`；`docs/state/*` 在 `allow_layer0_prefixes` 白名单中允许直连。 |
 | **Portal / 规范** | [docs/INDEX.md](INDEX.md)<br>[docs/doc_maintenance.md](doc_maintenance.md)<br>[docs/research/INDEX.md](research/INDEX.md) | 全局导航门户、文档看护规范、以及 Layer 2 方案池总索引。 | 1. **行数上限**：$\le 180$ 行；<br>2. 必须从 Layer 0 可达。 |
-| **Layer 1**<br>当前任务规格层 | `docs/research/00_*.md` | 当前执行阶段的冻结边界、接口契约与验收标准，不堆砌淘汰方案。 | 1. **行数上限**：$\le 280$ 行；<br>2. 必须被 [docs/INDEX.md](INDEX.md) 索引；<br>3. 若存在 `*_zh.md` / `*_en.md` 配对则校验结构同步。 |
-| **Layer 2**<br>筛选方案与 Idea 池 | `docs/research/0[1-9]_*.md`<br>`docs/ideas/*.md`<br>`docs/templates/*.md` | 横向对比的备选方案、已核查文献、Idea 卡片与复用模板。原始日志剥离至 Layer 3。 | 1. **行数上限**：$\le 320$ 行；<br>2. **强制入池门禁**：`docs/research/` 下非 `00_*` 文档必须在 [docs/research/INDEX.md](research/INDEX.md) 中注册。 |
-| **Layer 3**<br>原生资料与草稿层 | [draft.md](../draft.md)<br>`docs/raw/*.md` | 头脑风暴草稿、原始探测流水账、微基准记录。 | **豁免行数门禁**（`docs/raw/*.md` 仍做死链与可达性检查）。 |
+| **Layer 1**<br>当前状态与规格层 | [docs/state/status.md](state/status.md)<br>[docs/state/decisions.md](state/decisions.md)<br>[docs/state/experiments.md](state/experiments.md)<br>`docs/research/00_*.md` | `docs/state/` 记录当前事实（文档状态总表、拍板决策、实验台账）；`00_*` 记录当前执行阶段的冻结边界、接口契约与验收标准。随任务演进，不堆砌淘汰方案。 | 1. **行数上限**：$\le 280$ 行；<br>2. 必须被 [docs/INDEX.md](INDEX.md) 索引；<br>3. `status.md` 只由 `--write-status` 生成，手改或过期即报错；<br>4. 若存在 `*_zh.md` / `*_en.md` 配对则校验结构同步。 |
+| **Layer 2**<br>筛选方案、Idea 与实验报告池 | `docs/research/0[1-9]_*.md`<br>`docs/ideas/*.md`<br>`docs/experiments/*.md`<br>`docs/templates/*.md` | 横向对比的备选方案、已核查文献、Idea 卡片、实验封版报告与复用模板。原始日志剥离至 Layer 3。 | 1. **行数上限**：$\le 320$ 行；<br>2. **强制入池门禁**：`docs/research/` 下非 `00_*` 文档必须在 [docs/research/INDEX.md](research/INDEX.md) 中注册。 |
+| **Layer 3**<br>原生资料与草稿层 | [draft.md](../draft.md)<br>`docs/raw/**/*.md` | 头脑风暴草稿、原始探测流水账、微基准记录、已批准任务卡与决策归档。 | **豁免行数门禁**（`docs/raw/*.md` 仍做死链与可达性检查）。 |
+
+### 新增文档归类规则
+
+| 材料类型 | 归档位置 | 说明 |
+| :--- | :--- | :--- |
+| 项目内自行推导、可独立复核的命题 | `docs/ideas/` | 必须写清假设、适用边界与可证伪路径；不是文献综述或实验结果。 |
+| 实验封版报告 | `docs/experiments/<日期-短名>.md` | 逐件日志同步归入 `docs/raw/`；报告 front matter 用 `code_ref` 指向冻结标签。 |
+| 逐件运行日志 / 原始记录 | `docs/raw/` | 保留原版本与失败记录，供上层结论追溯。 |
+| 已批准任务卡 | `docs/raw/task_cards/` | 保留批准时口径；执行完成后把 front matter `status` 改为 `completed`。 |
+| 演示材料 | `presentations/` | 已 gitignore，不进入三层文档体系，也不参与门禁。 |
+
+### 自动化门禁清单（与 [docs_gate.json](../docs_gate.json) 配置一一对应）
+
+1. **死链与锚点门禁**：本地相对路径、`file://`、标题锚点必须真实存在；**禁止本地 `#L` 行号锚点**（`forbid_line_anchors`，行号随编辑漂移属静默失效源）。
+2. **分层行数上限门禁**：Layer 0 ≤ 90 / 门户 ≤ 180 / Layer 1 ≤ 280 / Layer 2 ≤ 320，Layer 3 豁免。
+3. **防膨胀越级拓扑门禁**：Layer 0 门面禁止直连 `forbid_layer0_prefixes`，`allow_layer0_prefixes`（默认 `docs/state`）除外。
+4. **入口可达性与 Layer 2 入池门禁**：受护文档必须从 Layer 0 可达；`docs/research/` 专题必须在方案池索引注册。
+5. **中英文双语配对规格门禁**：`*_zh.md` 与 `*_en.md` 结构一致性（`enable_bilingual_pair_check` 可关）。
+6. **YAML 状态头门禁**：`front_matter_globs` 命中的文档必须具备全部必填键，`kind`/`status` 枚举合法；`supersedes`/`superseded_by` 必须双向互指，`status: superseded` 当且仅当 `superseded_by` 非空。
+7. **状态总表门禁**：`docs/state/status.md` 由 `python3 scripts/check_docs.py --write-status` 生成，默认运行与重新生成结果不一致即报错。
+8. **反引号仓库路径门禁**：形如 `docs/…`、`src/…`、`scripts/…`、`tests/…` 且以 `.md/.py/.yaml/.json` 结尾的反引号路径必须存在；文档 front matter 带 `code_ref` 时可回退到该 git 标签解析（`enable_repo_path_gate` 可关）。
+9. **实验台账门禁**：台账中 archive/paused 标签必须 `git rev-parse` 可解析、manifest 清单路径必须存在；空表（初始状态）自动放行。
+
+> 门禁 7、9 以及取代关系校验属于**状态类门禁**：若项目未启用状态层（`docs/state/` 不存在）则自动跳过，不影响 general 模式与轻量项目。
 
 ### 运行与本地 Git Hook 拦截方式
 

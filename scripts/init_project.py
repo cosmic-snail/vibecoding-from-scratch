@@ -26,8 +26,74 @@ TEXT_TARGET_PATHS = [
     "docs/INDEX.md",
     "docs/doc_maintenance.md",
     "docs/research/INDEX.md",
+    "docs/state/decisions.md",
+    "docs/state/experiments.md",
+    "docs/raw/decisions_archive.md",
+    "docs/templates/doc_status_header.md",
+    "docs/templates/experiment_closeout.md",
     ".github/workflows/docs_check.yml",
 ]
+
+# 状态层骨架（docs/state/ 或决策归档缺失时按模板内容重新生成）
+STATE_SKELETON_FILES: dict[str, str] = {
+    "docs/state/decisions.md": """---
+id: decisions_log
+kind: spec
+status: active
+supersedes: []
+superseded_by: []
+aliases: []
+evidence: []
+updated: 2026-01-01
+---
+# 决策日志（Layer 1 · 只追加）
+
+> **使用规则**：
+> 1. 每行一次拍板，编号 `D-NNN` 单调递增；**只追加，不修改、不删除**旧行。
+> 2. 推翻旧决策时**新增一行**说明新结论，并把旧行状态改为"被 D-NNN 取代"后移入 [决策归档](../raw/decisions_archive.md)。
+> 3. **证据入口必填**（可点击的文档/实验报告/原始记录路径）；数字与事实只在证据里写一次，其它文档引用 `D-` 编号而不复述内容。
+> 4. 日期缺可靠来源时显式标注 `[待验证]`。
+
+| 编号 | 日期 | 决策 | 理由 | 证据入口 | 状态 |
+|---|---|---|---|---|---|
+""",
+    "docs/state/experiments.md": """---
+id: experiments_ledger
+kind: spec
+status: active
+supersedes: []
+superseded_by: []
+aliases: []
+evidence: []
+updated: 2026-01-01
+---
+# 实验台账（Layer 1 · 单一事实源）
+
+> **短名规则**：`首次唯一提交日期-机制短名`（如 `2026-01-01-baseline-smoke`），开工前先在下方台账占一行再开 worktree。
+> **收尾规则**：完成后给实验分支打 archive/短名（完成）或 paused/短名（暂停）标签冻结；报告改名"日期-短名"入 `docs/experiments/`，逐件日志入 `docs/raw/`，outputs 打包上传云盘并记录 sha256 与 manifest 清单路径。运行中的实验只登记 `running`，不触碰。
+> 详细流程见 [实验收尾流程模板](../templates/experiment_closeout.md)。
+
+| 短名 | 别名 | 状态 | 分支 | 标签 | 提交 | 报告 | outputs 包 | sha256 | 一句话结论 |
+|---|---|---|---|---|---|---|---|---|---|
+""",
+    "docs/raw/decisions_archive.md": """---
+id: decisions_archive
+kind: raw
+status: reference
+supersedes: []
+superseded_by: []
+aliases: []
+evidence: []
+updated: 2026-01-01
+---
+# 决策归档（Layer 3）
+
+> 被推翻或取代的旧决策行从 [决策日志](../state/decisions.md) 移入本表，保留原始口径备查；每行注明"被 D-NNN 取代"。
+
+| 编号 | 原日期 | 原决策 | 原理由 | 证据入口 | 取代信息 |
+|---|---|---|---|---|---|
+""",
+}
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -68,12 +134,18 @@ def prompt_if_missing(args: argparse.Namespace) -> tuple[str, str, str]:
 
     summary = args.summary
     if summary is None:
-        raw = input(f"请输入 {name} 的一句话简介（直接回车使用默认描述）: ").strip()
+        try:
+            raw = input(f"请输入 {name} 的一句话简介（直接回车使用默认描述）: ").strip()
+        except EOFError:
+            raw = ""
         summary = raw or f"{name} 项目代码仓（采用三层渐进式文档管理与人机对齐协作规范）"
 
     profile = args.profile
     if not profile:
-        raw_profile = input("请选择 AGENTS.md 规范模式 [research/general]（默认 research）: ").strip().lower()
+        try:
+            raw_profile = input("请选择 AGENTS.md 规范模式 [research/general]（默认 research）: ").strip().lower()
+        except EOFError:
+            raw_profile = ""
         profile = raw_profile if raw_profile in {"research", "general"} else "research"
 
     return name, summary, profile
@@ -113,6 +185,14 @@ def initialize_project(
             if not dry_run:
                 target.write_text(updated, encoding="utf-8")
 
+    for rel, skeleton in STATE_SKELETON_FILES.items():
+        target = repo_root / rel
+        if not target.exists():
+            changed_files.append(f"{rel} (补齐状态层骨架)")
+            if not dry_run:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(skeleton, encoding="utf-8")
+
     if install_hooks and not dry_run:
         hook_script = repo_root / "scripts" / "install_hooks.sh"
         if (repo_root / ".git").exists() and hook_script.exists():
@@ -148,6 +228,11 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry_run:
         check_script = args.repo_root / "scripts" / "check_docs.py"
         if check_script.exists():
+            # 先重新生成状态总表（与最新 YAML front matter 对齐），再执行全量门禁自检
+            subprocess.run(
+                [sys.executable, str(check_script), "--repo-root", str(args.repo_root), "--write-status"],
+                check=False,
+            )
             res = subprocess.run(
                 [sys.executable, str(check_script), "--repo-root", str(args.repo_root)],
                 check=False,

@@ -40,6 +40,15 @@
 | [README.md](README.md) | 项目主入口与目录拓扑 | 人类、Agent | 了解仓库结构与常用命令 |
 | [docs/INDEX.md](docs/INDEX.md) | **全局三层文档总门户** | 人类、Agent | **检索 Layer 1~3 文档与模板的唯一入口** |
 | [docs/doc_maintenance.md](docs/doc_maintenance.md) | 文档看护与三层门禁规范 | 人类、Agent | 维护文档、检查门禁与提交核对 |
+| [docs/state/status.md](docs/state/status.md) | Layer 1 文档状态总表 | Agent（脚本生成） | 开工核对文档 `id/kind/status` 与取代关系 |
+| [docs/state/decisions.md](docs/state/decisions.md) | Layer 1 只追加决策日志 | 人类、Agent | 引用 `D-` 编号；新拍板只追加，不复述旧决策 |
+| [docs/state/experiments.md](docs/state/experiments.md) | Layer 1 实验台账 | 人类、Agent | 实验开工先占短名行；收工更新状态、标签、报告与校验值 |
 | [ROADMAP.md](ROADMAP.md) | 执行总路线图 | 人类 | 了解分阶段大目标 |
 | [draft.md](draft.md) | Layer 3 原生想法草稿 | 人类 | 扩大思路（think out-of-box）时查阅 |
 | [AGENTS.md](AGENTS.md) | Layer 0 Agent 执行约束 | 人类、Agent | 每次会话必读的执行红线 |
+
+## 7. 跨会话交接协议
+- 开工先读 `docs/state/` 三件（status/decisions/experiments）与 `git log`，再读任务卡。
+- 交接稿只写：目标、输出格式、边界、工具与来源、基准提交号；引用 `D-` 编号，不复述其内容。
+- 新拍板追加 `docs/state/decisions.md`；实验状态变化更新 `docs/state/experiments.md`，并随文档提交。
+- 实验先在 main 的台账占一行短名再开 worktree；先提交代码再跑，运行中实验在台账记 `running`。

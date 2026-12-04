@@ -31,10 +31,12 @@ agent-doc-kit/
 ├── docs/                      # 三层渐进式文档库（受 check_docs.py 自动看护）
 │   ├── INDEX.md               # 全局文档门户（串联 Layer 1 / Layer 2 / Layer 3）
 │   ├── doc_maintenance.md     # 文档看护（deslop）与三层拓扑门禁规范
-│   ├── templates/             # 人机对齐模板（任务卡 / 四要素汇报卡 / 通用版 AGENTS）
+│   ├── state/                 # Layer 1 状态层：status.md（生成）/ decisions.md / experiments.md
+│   ├── experiments/           # Layer 2 实验封版报告区（文件名为"日期-短名"，初始为空）
+│   ├── templates/             # 人机对齐模板（任务卡 / 汇报卡 / 状态头说明 / 实验收尾 / 通用版 AGENTS）
 │   ├── research/              # Layer 1 规格书 (00_*) + Layer 2 方案池 (INDEX.md, 01_*)
 │   ├── ideas/                 # Layer 2 结构化 Idea 卡片池
-│   └── raw/                   # Layer 3 原生探测日志、微基准流水账与发散笔记
+│   └── raw/                   # Layer 3 原生探测日志、微基准流水账、任务卡与决策归档
 ├── scripts/
 │   ├── check_docs.py          # 纯标准库 5 大文档门禁检查器
 │   ├── init_project.py        # 零依赖一键冷启动初始化脚本
