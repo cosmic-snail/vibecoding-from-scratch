@@ -1,3 +1,13 @@
+---
+id: 00_stage1_spec
+kind: spec
+status: reference
+supersedes: []
+superseded_by: []
+aliases: []
+evidence: []
+updated: 2026-01-01
+---
 # Stage 1 任务定义与规格书（Layer 1 模板示例）
 
 > **层级定位**：本文档为 **Layer 1（当前阶段唯一执行蓝图，上限 280 行）**，由 [全局文档门户](../INDEX.md) 直接索引。淘汰方案与详细调研请外置至 [Layer 2 方案池](INDEX.md)，原始探测日志下沉至 Layer 3（`docs/raw/`）。

@@ -1,3 +1,13 @@
+---
+id: 01_sample_survey
+kind: research
+status: reference
+supersedes: []
+superseded_by: []
+aliases: []
+evidence: []
+updated: 2026-01-01
+---
 # 01 核心模块技术选型横向对比（Layer 2 模板示例）
 
 > **层级定位**：本文档为 **Layer 2（筛选方案池专题报告，上限 320 行）**，已注册于 [Layer 2 方案池总索引](INDEX.md)。底层实测流水账见 [原始探测日志](../raw/sample_probe_log.md)。

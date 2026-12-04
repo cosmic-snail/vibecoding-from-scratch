@@ -1,3 +1,13 @@
+---
+id: sample_idea_card
+kind: idea
+status: reference
+supersedes: []
+superseded_by: []
+aliases: []
+evidence: []
+updated: 2026-01-01
+---
 # Idea 卡片示例（Layer 2 五要素标准结构）
 
 > **层级定位**：本文档为 **Layer 2（科研 Idea 卡片池，上限 320 行）**，由 [全局文档门户](../INDEX.md) 索引。经人类确认立项后，在编码前转化为标准 [《任务卡》](../templates/task_card.md)。

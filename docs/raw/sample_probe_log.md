@@ -1,3 +1,13 @@
+---
+id: sample_probe_log
+kind: raw
+status: reference
+supersedes: []
+superseded_by: []
+aliases: []
+evidence: []
+updated: 2026-01-01
+---
 # 原始探测与微基准流水账示例（Layer 3）
 
 > **层级定位**：本文档位于 `docs/raw/`，属于 **Layer 3（豁免行数限制）**，保留带日期、环境版本、命令与原始输出的探测记录，供上层结论追溯。
