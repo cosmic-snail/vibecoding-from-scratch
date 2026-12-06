@@ -3,7 +3,7 @@
 三层渐进式文档看护（Deslop & Three-Layer Gate）自动化检查脚本。
 仅使用 Python 3 标准库，由 docs_gate.json 驱动，强制执行以下门禁：
 1. [死链与锚点门禁]：检查本地相对路径、file://、#标题锚点是否真实存在；禁止本地 #L 行号锚点。
-2. [分层行数上限门禁]：按 Layer 0 / Portal / Layer 1 / Layer 2 分层校验最大行数，Layer 3 豁免。
+2. [分层行数上限门禁]：按 Layer 0 / Portal / Layer 1 / Layer 2 分层校验最大行数，Layer 3 与归档层豁免。
 3. [防膨胀越级拓扑门禁]：禁止 Layer 0 门面文件直接链接下层明细目录（allow_layer0_prefixes 除外）。
 4. [入口可达性与 Layer 2 入池门禁]：所有受护文档须从 Layer 0 可达；Layer 2 方案文档须在索引中注册。
 5. [中英文双语配对规格门禁]：可选检查 *_zh.md 与 *_en.md 的行数、标题数与表格行数一致性。
@@ -11,6 +11,7 @@
 7. [状态总表门禁]：docs/state/status.md 由 --write-status 生成，默认运行必须与重新生成结果一致。
 8. [代码路径门禁]：反引号中的仓库路径必须存在；或有 code_ref 标签且该标签中存在同路径（可开关）。
 9. [实验台账门禁]：台账中的 archive/paused 标签必须可解析，outputs 清单路径必须存在；空表放行。
+10. [字节与单行字符上限门禁]：按层校验单文件字节数与单行字符数，byte_overrides 可按文件收紧。
 """
 
 from __future__ import annotations
@@ -51,6 +52,27 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "LAYER1_SPEC": 280,
         "LAYER2_POOL": 320,
     },
+    # 体积门禁：字节上限与单行字符上限（None/缺省层表示豁免）；byte_overrides 按文件覆盖字节上限
+    "byte_limits": {
+        "LAYER0": 8192,
+        "INDEX_PORTAL": 12288,
+        "LAYER1_SPEC": 16384,
+        "LAYER2_POOL": 24576,
+    },
+    "line_char_limits": {
+        "LAYER0": 200,
+        "INDEX_PORTAL": 300,
+        "LAYER1_SPEC": 800,
+        "LAYER2_POOL": 1200,
+    },
+    "byte_overrides": {"AGENTS.md": 3072, "docs/INDEX.md": 8192},
+    # 规范目录（guides）按门户层计量
+    "guides_dir": "docs/guides",
+    # 归档层：front matter 的 kind/status 同时命中时豁免体积门禁（仍做链接与可达性检查）
+    "archive_kinds": ["spec", "raw"],
+    "archive_statuses": ["completed", "superseded"],
+    # Layer 2 拆分后的细节层目录（scripts/split_doc.py 写入此处）
+    "layer3_details_dir": "docs/raw/details",
     "enable_bilingual_pair_check": True,
     "forbid_line_anchors": True,
     # YAML front matter 门禁：命中以下 glob 的文档必须具备统一状态头
@@ -100,13 +122,16 @@ FRONT_MATTER_KEY_PATTERN = re.compile(r"^([A-Za-z_]+):\s*(.*)$")
 
 def load_config(repo_root: Path, config_path: Path | None) -> dict[str, Any]:
     cfg = dict(DEFAULT_CONFIG)
-    cfg["line_limits"] = dict(DEFAULT_CONFIG["line_limits"])
+    for dict_key in ("line_limits", "byte_limits", "line_char_limits", "byte_overrides"):
+        cfg[dict_key] = dict(DEFAULT_CONFIG[dict_key])
     target = config_path or (repo_root / "docs_gate.json")
     if target.exists():
         loaded = json.loads(target.read_text(encoding="utf-8"))
         for key, value in loaded.items():
-            if key == "line_limits" and isinstance(value, dict):
-                cfg["line_limits"].update(value)
+            if key in ("line_limits", "byte_limits", "line_char_limits", "byte_overrides") and isinstance(
+                value, dict
+            ):
+                cfg[key].update(value)
             else:
                 cfg[key] = value
     return cfg
@@ -136,13 +161,16 @@ def classify_doc_layer(
         return "LAYER3_DRAFT", None
     if resolved in layer0:
         return "LAYER0", limits.get("LAYER0")
-    if resolved in portals:
+    guides_dir = cfg.get("guides_dir")
+    if resolved in portals or (guides_dir and resolved.parent == (repo_root / guides_dir).resolve()):
         return "INDEX_PORTAL", limits.get("INDEX_PORTAL")
 
     rel = resolved.relative_to(repo_root)
     raw_parts = _path_parts(cfg["layer3_raw_dir"])
     if rel.parts[: len(raw_parts)] == raw_parts:
         return "LAYER3_RAW", None
+    if is_archived(resolved, cfg):
+        return "ARCHIVE", None
 
     state_parts = _path_parts(cfg.get("layer1_state_dir", "")) if cfg.get("layer1_state_dir") else ()
     if state_parts and rel.parts[: len(state_parts)] == state_parts:
@@ -154,6 +182,46 @@ def classify_doc_layer(
         return "LAYER1_SPEC", limits.get("LAYER1_SPEC")
 
     return "LAYER2_POOL", limits.get("LAYER2_POOL")
+
+
+def is_archived(doc_path: Path, cfg: dict[str, Any]) -> bool:
+    """front matter 中 kind ∈ archive_kinds 且 status ∈ archive_statuses 的文档属于归档层。"""
+    try:
+        meta, _ = extract_front_matter(doc_path)
+    except (OSError, UnicodeDecodeError):
+        return False
+    return (
+        bool(meta)
+        and meta.get("kind") in set(cfg.get("archive_kinds", []))
+        and meta.get("status") in set(cfg.get("archive_statuses", []))
+    )
+
+
+def size_violations(
+    layer_name: str, rel_doc: str, text: str, cfg: dict[str, Any], byte_limit: int | None = None
+) -> list[str]:
+    """纯函数：按层检查单文件字节数与单行字符数，返回违规说明（行数由调用方检查）。"""
+    errors: list[str] = []
+    byte_cap = byte_limit if byte_limit is not None else cfg.get("byte_limits", {}).get(layer_name)
+    n_bytes = len(text.encode("utf-8"))
+    if byte_cap is not None and n_bytes > byte_cap:
+        errors.append(
+            f"[字节超限门禁 ({layer_name})] {rel_doc} -> 当前 {n_bytes} B，超过上限 {byte_cap} B。"
+            f"请精简，或用 scripts/split_doc.py 把细节下沉至 {cfg.get('layer3_details_dir', 'docs/raw/details')}/。"
+        )
+    char_cap = cfg.get("line_char_limits", {}).get(layer_name)
+    if char_cap is not None:
+        in_fence = False
+        for line_no, line in enumerate(text.splitlines(), start=1):
+            if line.strip().startswith(("```", "~~~")):
+                in_fence = not in_fence
+                continue
+            if not in_fence and len(line) > char_cap:
+                errors.append(
+                    f"[单行超长门禁 ({layer_name})] {rel_doc}:{line_no} -> 当前 {len(line)} 字符，"
+                    f"超过该层单行上限 {char_cap} 字符。"
+                )
+    return errors
 
 
 def extract_headings_and_lines(md_path: Path) -> tuple[set[str], int]:
@@ -565,6 +633,12 @@ def run_all_gates(
                 f"[行数超限门禁 ({layer_name})] {rel_doc} -> 当前 {total_lines} 行，超过该层上限 {max_lines} 行。"
                 f"请按渐进式披露原则精简或将原始细节下沉至 Layer 3 ({cfg['layer3_raw_dir']}/)。"
             )
+        # Gate 2b: 分层字节与单行字符上限（与行数共用豁免规则）
+        if max_lines is not None:
+            override = cfg.get("byte_overrides", {}).get(rel_doc.as_posix())
+            errors.extend(
+                size_violations(layer_name, rel_doc.as_posix(), doc.read_text(encoding="utf-8"), cfg, override)
+            )
 
         lines = doc.read_text(encoding="utf-8").splitlines()
         in_fence = False
@@ -754,7 +828,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(
         f"✓ 三层文档看护门禁全部通过（已扫描 {checked_count} 个受护文档："
-        f"死链/锚点、分层行数上限、防越级拓扑、Layer 2 入池、入口可达性、"
+        f"死链/锚点、分层体积（行数/字节/单行）、防越级拓扑、Layer 2 入池、入口可达性、"
         f"YAML 状态头、代码路径与实验台账均正常）。"
     )
     return 0

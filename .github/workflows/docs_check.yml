@@ -6,16 +6,16 @@ on:
     paths:
       - "**.md"
       - "docs_gate.json"
-      - "scripts/check_docs.py"
-      - "scripts/init_project.py"
+      - "scripts/**"
+      - "ruff.toml"
       - "tests/**"
       - ".github/workflows/docs_check.yml"
   pull_request:
     paths:
       - "**.md"
       - "docs_gate.json"
-      - "scripts/check_docs.py"
-      - "scripts/init_project.py"
+      - "scripts/**"
+      - "ruff.toml"
       - "tests/**"
       - ".github/workflows/docs_check.yml"
 
@@ -28,6 +28,9 @@ jobs:
 
       - name: Run agent-doc-kit Doc Deslop Check
         run: python3 scripts/check_docs.py
+
+      - name: Ruff static check
+        run: pipx run ruff check .
 
       - name: Run gate unit tests
         run: python3 -m unittest discover -s tests -v

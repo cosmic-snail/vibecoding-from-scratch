@@ -1,0 +1,5 @@
+# 默认 rg 检索不扫描 Layer 3 原始资料与草稿，降低 Agent 检索噪声与 token 消耗。
+# 需要历史证据时：rg --no-ignore-dot <词>；或从 docs/INDEX.md 的链接直接打开。
+# 已完成/已取代的大型规格书可按需追加到此处（门禁仍会检查其链接）。
+/docs/raw/
+/draft.md
