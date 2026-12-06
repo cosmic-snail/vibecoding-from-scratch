@@ -11,7 +11,6 @@ agent-doc-kit 零依赖冷启动初始化脚本。
 from __future__ import annotations
 
 import argparse
-import shutil
 import subprocess
 import sys
 from pathlib import Path

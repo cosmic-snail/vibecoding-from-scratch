@@ -1,0 +1,9 @@
+# ruff 静态检查：语法错误 + Pyflakes（F：未用导入、未定义名等）。不启用格式化。
+# 冻结文件不要改代码，用 per-file-ignores 豁免，例如：
+# [lint.per-file-ignores]
+# "src/your_pkg/frozen_module.py" = ["F"]
+target-version = "py310"
+extend-exclude = ["outputs", "data", "archives", "presentations"]
+
+[lint]
+select = ["E9", "F63", "F7", "F82", "F"]

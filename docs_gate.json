@@ -39,6 +39,32 @@
     "LAYER1_SPEC": 280,
     "LAYER2_POOL": 320
   },
+  "byte_limits": {
+    "LAYER0": 8192,
+    "INDEX_PORTAL": 12288,
+    "LAYER1_SPEC": 16384,
+    "LAYER2_POOL": 24576
+  },
+  "line_char_limits": {
+    "LAYER0": 200,
+    "INDEX_PORTAL": 300,
+    "LAYER1_SPEC": 800,
+    "LAYER2_POOL": 1200
+  },
+  "byte_overrides": {
+    "AGENTS.md": 3072,
+    "docs/INDEX.md": 8192
+  },
+  "guides_dir": "docs/guides",
+  "archive_kinds": [
+    "spec",
+    "raw"
+  ],
+  "archive_statuses": [
+    "completed",
+    "superseded"
+  ],
+  "layer3_details_dir": "docs/raw/details",
   "enable_bilingual_pair_check": true,
   "forbid_line_anchors": true,
   "front_matter_globs": [

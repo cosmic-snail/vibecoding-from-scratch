@@ -1,54 +1,32 @@
 # AGENTS.md
 
-## 1. AGENTS.md 维护与渐进式披露原则
-- **保持精简（Layer 0 铁律）**：本文件仅收录跨模块的通用规范与全局红线，严格控制在 **90 行以内**。
-- **三层按需外置**：特定阶段规格（Layer 1）、备选方案与文献池（Layer 2）或原始记录（Layer 3）**禁止**堆砌在本文件或 `README.md` 中；统一通过 **[docs/INDEX.md](docs/INDEX.md)** 逐级索引。
-- **文档看护**：新增或修改文档前先阅 [docs/doc_maintenance.md](docs/doc_maintenance.md)，完成后必须通过 `python3 scripts/check_docs.py`。
-- **遇疑汇报**：当无法判断某条规则属于通用规范还是专项规范时，向人类汇报并由人类决定。
+Layer 0 执行红线（≤3 KB，门禁强制）。细则外置，经 [docs/INDEX.md](docs/INDEX.md) 索引；
+改文档前读 [doc_maintenance.md](docs/doc_maintenance.md)，改后跑 `python3 scripts/check_docs.py`。规则归属不明时问人类。
 
-## 2. 人机对齐与沟通规范
-### 2.1 沟通风格
-- **语言与呈现**：全程使用中文；优先采用图表、表格、结构化列表呈现信息，避免大段纯文本。
-- **可追溯性**：提及任何索引编号（任务编号、实验 ID、指标/决策编号）时，必须同步附完整定义或核心含义；引用文件时提供可点击路径。
-- **新人友好（零假设沟通）**：解释问题与方案时，完整阐述**背景上下文、客观证据、各备选方案优劣对比**，确保刚接手的人类无需翻阅历史也能直接决策。
+## 1. 沟通
+- 中文；表格与列表优先。提到编号（任务、实验、`D-`）附含义；引用文件给可点击路径。
+- 零假设沟通：给背景、证据与备选方案对比，让人类无需翻历史即可决策。
 
-### 2.2 任务卡对齐与阶段汇报机制（先确认，后执行）
-- **任务卡触发条件**：接收到**跨文件修改、架构调整、新实验设计或需求存在歧义**的任务时，**禁止直接写代码或修改文件**，必须先按 [任务卡模板](docs/templates/task_card.md) 输出 10 要素《任务卡》获批后再执行（仅单点问答、简单语法修复可直接响应）。
-- **核心字段**：`模式 / 依据 / 目标 / 范围(包含与排除) / 约束 / 输入输出 / 验收标准(A1..An) / 自主空间 / 变更条件 / 交付物`。
-- **阶段验收汇报**：每完成一个重要里程碑或子阶段，必须暂停并按 [四要素阶段验收汇报卡](docs/templates/stage_report_card.md) 向人类汇报：**做了什么 / 属于哪部分 / 如何实现的 / 如何验证的（附一键复核命令）**。
+## 2. 先任务卡，后执行
+- 跨文件修改、架构调整、新实验或需求有歧义时，先按[任务卡模板](docs/templates/task_card.md)输出并获批；单点问答可直接答。
+- 里程碑按[阶段汇报卡](docs/templates/stage_report_card.md)汇报：做了什么 / 属于哪部分 / 怎么实现 / 怎么验证（附复核命令）。
 
-## 3. 科研工程与实验实施原则
-- **Git 物理隔离与零污染红线**：开展探索性实验、架构试探或多线并行开发时，**严禁**在主工作区原地切分支、`git stash` 或执行 `pip install -e .` 覆盖共享 `.venv` 指向；必须通过 `git worktree` 建立独立实验目录与分支，并用 `PYTHONPATH=src` 复用环境，确保基线代码与主目录未提交草稿 100% 零污染。
-- **面向消融与复用**：优先编写易于快速修改和消融实验（Ablation Study）的模块化代码；复用成熟轮子，避免重复造轮子。
-- **目标优先级**：实验效率、结果准确性、可观测性（log、trace）为最高优先级；工程高并发与复杂兜底为次要考虑，严禁过度设计。
-- **禁止硬编码**：严禁硬编码绝对路径、实验参数、可配置内容与环境变量，统一外置至配置文件。
-- **克制校验**：仅在“不校验会导致静默错误或实验结果失真”的关键节点添加断言（`assert`）。
+## 3. 工程红线
+- 探索与并行开发用 `git worktree` + `PYTHONPATH=src`；禁止在主工作区切分支、`stash` 或 `pip install -e .` 覆盖共享 `.venv`。
+- 禁止硬编码路径、参数与环境变量（由 `tests/test_static_contracts.py` 与 ruff 强制）；只在会静默出错处加断言；不过度设计；细则见 [engineering_principles](docs/guides/engineering_principles.md)。
+- 调研与科研构思分别遵守 [research_principles](docs/guides/research_principles.md) 与 [idea_principles](docs/guides/idea_principles.md)。
 
-## 4. 调研工作原则（文献、开源方案与技术选型）
-- **事实核查与零幻觉**：涉及论文、开源仓库、API 或数据集时，必须基于可验证事实或检索结果；未确认内容严禁猜测编造，不确定处显式标注 `[待验证]`。
-- **强制横向对比（表格化）**：禁止只给单一推荐。至少列出 2~3 个备选方案，并用表格从**核心机制与适用边界、预期收益与实现/复现成本、潜在局限性与兼容性**维度客观对比；优先推荐开源且依赖清晰的方案。
-- **沉淀归档**：详细调研报告归档至 `docs/research/` 并在 `docs/research/INDEX.md` 注册，交付时给出结论摘要与路径。
+## 4. 入口
+| 文件 | 用途 |
+| :--- | :--- |
+| [README.md](README.md) | 仓库结构与常用命令 |
+| [docs/INDEX.md](docs/INDEX.md) | 三层文档唯一检索入口 |
+| [docs/state/status.md](docs/state/status.md) | 文档状态总表（脚本生成） |
+| [docs/state/decisions.md](docs/state/decisions.md) | 只追加决策日志 |
+| [docs/state/experiments.md](docs/state/experiments.md) | 实验台账 |
+| [ROADMAP.md](ROADMAP.md) | 分阶段目标 |
 
-## 5. 科研构思与 Idea 发掘原则
-- **问题驱动，禁止盲目缝合**：所有 Idea 必须锚定当前系统/Baseline 暴露的具体瓶颈或失效案例（Failure Case）。
-- **杠杆率优先（MVP 验证）**：优先复用现有代码、数据与评测管线，支持 1~2 天低算力对照实验证伪/证实。
-- **五要素标准输出**：每次提出或评估 Idea 须完整拆解：**核心痛点（Gap）/ 核心假设（Hypothesis）/ 最小验证路径（MVP）/ 预期收益与风险（Trade-off）/ 差异化定位（Novelty）**，确认后归档至 `docs/ideas/` 并在编码前转为《任务卡》。
-
-## 6. 项目核心入口（Layer 0 根导航）
-| 文件 | 是什么 | 谁来维护 | Agent 怎么用 |
-| :--- | :--- | :--- | :--- |
-| [README.md](README.md) | 项目主入口与目录拓扑 | 人类、Agent | 了解仓库结构与常用命令 |
-| [docs/INDEX.md](docs/INDEX.md) | **全局三层文档总门户** | 人类、Agent | **检索 Layer 1~3 文档与模板的唯一入口** |
-| [docs/doc_maintenance.md](docs/doc_maintenance.md) | 文档看护与三层门禁规范 | 人类、Agent | 维护文档、检查门禁与提交核对 |
-| [docs/state/status.md](docs/state/status.md) | Layer 1 文档状态总表 | Agent（脚本生成） | 开工核对文档 `id/kind/status` 与取代关系 |
-| [docs/state/decisions.md](docs/state/decisions.md) | Layer 1 只追加决策日志 | 人类、Agent | 引用 `D-` 编号；新拍板只追加，不复述旧决策 |
-| [docs/state/experiments.md](docs/state/experiments.md) | Layer 1 实验台账 | 人类、Agent | 实验开工先占短名行；收工更新状态、标签、报告与校验值 |
-| [ROADMAP.md](ROADMAP.md) | 执行总路线图 | 人类 | 了解分阶段大目标 |
-| [draft.md](draft.md) | Layer 3 原生想法草稿 | 人类 | 扩大思路（think out-of-box）时查阅 |
-| [AGENTS.md](AGENTS.md) | Layer 0 Agent 执行约束 | 人类、Agent | 每次会话必读的执行红线 |
-
-## 7. 跨会话交接协议
-- 开工先读 `docs/state/` 三件（status/decisions/experiments）与 `git log`，再读任务卡。
-- 交接稿只写：目标、输出格式、边界、工具与来源、基准提交号；引用 `D-` 编号，不复述其内容。
-- 新拍板追加 `docs/state/decisions.md`；实验状态变化更新 `docs/state/experiments.md`，并随文档提交。
-- 实验先在 main 的台账占一行短名再开 worktree；先提交代码再跑，运行中实验在台账记 `running`。
+## 5. 跨会话交接
+- 开工先读 `docs/state/` 三件与 `git log`，再读任务卡。
+- 交接稿只写目标、输出格式、边界、工具与来源、基准提交号；引用 `D-` 编号不复述。
+- 新拍板追加 `decisions.md`；实验先在 main 台账占短名行再开 worktree，先提交代码再跑，运行中记 `running`。
